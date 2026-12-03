@@ -4,8 +4,7 @@
 
   // ---- 점수 계산 ----
   // 라운드당 최대 5,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 정밀 점수(최대 3,000, 몇 km 안에서 급감)
-  // 50m 이내는 만점. 시간 안에 핀을 찍지 않으면 0점.
-  const ROUND_SECONDS = 60;
+  // 50m 이내는 만점.
   const scoreFor = (km) => km <= 0.05 ? 5000 : Math.round(2000 * Math.exp(-km / 60) + 3000 * Math.exp(-km / 3));
 
   const haversine = (a, b) => {
@@ -55,7 +54,7 @@
 
   $('startForm').addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
   $('againBtn').addEventListener('click', () => startGame());
-  $('homeBtn').addEventListener('click', () => { stopTimer(); show('sStart'); });
+  $('homeBtn').addEventListener('click', () => show('sStart'));
 
   async function startGame() {
     nick = $('nick').value.trim();
@@ -116,27 +115,9 @@
   }
 
   // ---- 라운드 ----
-  let timer = null;
-  const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
-  const drawTime = (s) => {
-    $('gTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    $('gTimeBox').classList.toggle('warn', s <= 10);
-  };
-  function startTimer() {
-    stopTimer();
-    const end = Date.now() + ROUND_SECONDS * 1000;
-    drawTime(ROUND_SECONDS);
-    timer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      drawTime(left);
-      if (left <= 0) { stopTimer(); reveal(true); }
-    }, 250);
-  }
-
   function startRound() {
     const q = game.qs[game.i];
     game.guess = null; game.done = false;
-    startTimer();
     $('gRound').innerHTML = (game.i + 1) + ' <i>/ ' + game.qs.length + '</i>';
     $('gTotal').textContent = fmtN(game.total);
     $('gPoster').src = q.poster;
@@ -164,7 +145,6 @@
   function reveal(timeout) {
     if (!game || game.done) return;
     game.done = true;
-    stopTimer();
     const q = game.qs[game.i];
     const g = game.guess, a = new K.LatLng(q.lat, q.lng);
     const km = g ? haversine({ lat: g.getLat(), lng: g.getLng() }, q) : null;

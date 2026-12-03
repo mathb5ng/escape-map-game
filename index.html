@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이 방, 어디야?</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
       <h2 id="rulesTitle">게임 방법</h2>
       <ol>
         <li>방탈출 테마 포스터가 나오면, 그 테마가 있는 매장의 위치를 지도에 눌러 핀을 찍어요.</li>
-        <li>라운드마다 <b>60초</b>가 주어져요. 시간이 끝나면 찍어둔 핀으로 자동 제출되고, 핀이 없으면 0점이에요.</li>
+        <li>시간 제한은 없어요. 지도를 마음껏 확대하고 옮겨 보면서 신중하게 찍으세요.</li>
         <li>제출하면 정답 매장과 거리, 점수가 공개돼요.</li>
       </ol>
       <h3>점수 계산</h3>
@@ -70,7 +70,6 @@
     <div class="stats">
       <div class="stat"><small>라운드</small><span id="gRound">1 <i>/ 10</i></span></div>
       <div class="stat"><small>총점</small><span id="gTotal">0</span></div>
-      <div class="stat time" id="gTimeBox"><small>남은 시간</small><span id="gTime">1:00</span></div>
     </div>
   </header>
   <div class="main">
@@ -128,6 +127,6 @@
 // 카카오 개발자 사이트에서 받은 JavaScript 키 (https://mathb5ng.github.io 도메인에서만 작동)
 const KAKAO_JS_KEY = 'bab59e01de3d73f2f34f35ac783d73d7';
 </script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
