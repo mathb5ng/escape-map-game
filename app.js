@@ -124,11 +124,13 @@
   };
   function startTimer() {
     stopTimer();
-    let left = ROUND_SECONDS; drawTime(left);
+    const end = Date.now() + ROUND_SECONDS * 1000;
+    drawTime(ROUND_SECONDS);
     timer = setInterval(() => {
-      left--; drawTime(Math.max(left, 0));
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      drawTime(left);
       if (left <= 0) { stopTimer(); reveal(true); }
-    }, 1000);
+    }, 250);
   }
 
   function startRound() {
