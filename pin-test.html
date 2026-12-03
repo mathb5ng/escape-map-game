@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>핀 찍기 테스트 · 이 방, 어디야?</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#0F1720;color:#EDE6D6;font:16px/1.5 'Noto Sans KR',sans-serif}
+.wrap{min-height:100%;display:flex;flex-direction:column;gap:16px;padding:16px 20px 20px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-family:'Black Han Sans',sans-serif;font-size:26px}
+.logo b{color:#F2A93B;font-weight:400}
+.chip{padding:6px 14px;border:1px solid #2A3644;border-radius:999px;font-size:14px;color:#B9C2CC}
+.main{flex:1;display:flex;flex-wrap:wrap;gap:16px}
+.side{flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:12px}
+.poster{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;background:#18222E;border:1px solid #2A3644}
+.card{background:#18222E;border:1px solid #2A3644;border-radius:14px;padding:14px 16px}
+.card small{display:block;font-size:13px;color:#9AA5B1}
+.card .big{font-size:20px;font-weight:900}
+.mapcol{flex:999 1 520px;display:flex;flex-direction:column;gap:12px}
+.mapbox{position:relative;flex:1;min-height:480px;border-radius:16px;overflow:hidden;border:1px solid #2A3644;background:#0B121A}
+#map{position:absolute;inset:0}
+.maptype{position:absolute;top:12px;left:12px;z-index:3;display:flex;border-radius:10px;overflow:hidden;border:1px solid #2A3644}
+.maptype button{height:40px;padding:0 14px;border:0;border-radius:0;background:#18222E;color:#B9C2CC;font:700 14px 'Noto Sans KR',sans-serif}
+.maptype button.on{background:#F2A93B;color:#1A1206}
+.err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#B9C2CC}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{flex:1 1 220px;min-height:52px;display:flex;align-items:center;padding:0 16px;border-radius:12px;background:#18222E;border:1px solid #2A3644;color:#B9C2CC;font-size:15px}
+button{height:52px;padding:0 28px;border:0;border-radius:12px;font:900 17px 'Noto Sans KR',sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #7FB2FF;outline-offset:2px}
+.primary{background:#F2A93B;color:#1A1206}
+.primary:disabled{background:#3A4757;color:#6B7785;cursor:not-allowed}
+.ghost{background:transparent;color:#EDE6D6;border:1px solid #3A4757}
+.result{display:none;gap:10px}
+.result.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pin{position:relative;width:30px;height:40px;pointer-events:none}
+.tag{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900}
+@media(max-width:700px){.side{max-width:none}.poster{max-height:46vw;width:auto;align-self:center}.mapbox{min-height:60vh}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">이 방, <b>어디야?</b></div>
+    <span class="chip">핀 찍기 기능 테스트 · 1문제</span>
+  </header>
+  <div class="main">
+    <div class="side">
+      <img class="poster" id="poster" alt="방탈출 테마 포스터" referrerpolicy="no-referrer">
+      <div class="card" id="hint"><small>안내</small>지도를 눌러 핀을 찍으세요. 다른 곳을 누르면 핀이 그리로 옮겨져요.</div>
+      <div class="card" id="answer" hidden><small>정답</small><div class="big" id="aTheme"></div><div id="aStore" style="color:#B9C2CC"></div></div>
+    </div>
+    <div class="mapcol">
+      <div class="mapbox">
+        <div id="map" aria-label="대한민국 지도. 눌러서 핀을 찍으세요"></div>
+        <div class="maptype" role="group" aria-label="지도 종류">
+          <button type="button" class="on" id="tRoad">지도</button>
+          <button type="button" id="tSky">위성</button>
+        </div>
+        <div class="err" id="err">카카오 지도를 불러오지 못했어요.<br>JavaScript 키와 사이트 도메인 등록을 확인해 주세요.</div>
+      </div>
+      <div class="result" id="result">
+        <div class="card"><small>거리</small><div class="big" id="dist"></div></div>
+        <div class="card"><small>이번 점수 (임시 계산식)</small><div class="big" id="score" style="color:#F2A93B"></div></div>
+      </div>
+      <div class="bar">
+        <div class="status" id="status">아직 핀을 찍지 않았어요</div>
+        <button class="primary" id="submit" disabled>여기로 제출</button>
+        <button class="ghost" id="retry" hidden>다시 해보기</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// 카카오 개발자 사이트에서 받은 JavaScript 키를 아래 따옴표 안에 넣어요.
+const KAKAO_JS_KEY = 'bab59e01de3d73f2f34f35ac783d73d7';
+</script>
+<script>
+{
+  const Q = {
+    theme: '일심여관',
+    store: '플레이33 티켓투점 · 서울 홍대',
+    lat: 37.5535628882111, lng: 126.925006435922,
+    poster: 'https://cdn.keigon.net/' + encodeURIComponent('플레이33 티켓투점') + '/' + encodeURIComponent('일심여관')
+  };
+  const $ = (id) => document.getElementById(id);
+  $('poster').src = Q.poster;
+  $('poster').onerror = () => { $('poster').replaceWith(Object.assign(document.createElement('div'), { className: 'poster card', textContent: '포스터를 불러오지 못했어요' })); };
+
+  const showErr = () => { $('err').style.display = 'flex'; };
+  const s = document.createElement('script');
+  s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(KAKAO_JS_KEY);
+  s.onerror = showErr;
+  s.onload = () => { try { kakao.maps.load(start); } catch (e) { showErr(); } };
+  document.head.appendChild(s);
+
+  function pinHtml(fill, ink, label) {
+    return '<div class="pin"><span class="tag" style="background:' + fill + ';color:' + ink + '">' + label + '</span>' +
+      '<svg viewBox="0 0 24 32" width="30" height="40" aria-hidden="true" style="position:absolute;inset:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))"><path d="M12 31s10-9.2 10-18A10 10 0 0 0 2 13c0 8.8 10 18 10 18z" fill="' + fill + '" stroke="' + ink + '" stroke-width="1.4"/><circle cx="12" cy="13" r="3.6" fill="' + ink + '"/></svg></div>';
+  }
+  const haversine = (a, b) => {
+    const R = 6371, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  const fmt = (km) => km < 1 ? Math.round(km * 1000) + ' m' : (km < 10 ? km.toFixed(2) : km.toFixed(1)) + ' km';
+
+  function start() {
+    const K = kakao.maps;
+    const home = new K.LatLng(36.3, 127.8);
+    const map = new K.Map($('map'), { center: home, level: 13 });
+    map.setMaxLevel(13);
+    map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
+
+    $('tRoad').onclick = () => { map.setMapTypeId(K.MapTypeId.ROADMAP); $('tRoad').classList.add('on'); $('tSky').classList.remove('on'); };
+    $('tSky').onclick = () => { map.setMapTypeId(K.MapTypeId.HYBRID); $('tSky').classList.add('on'); $('tRoad').classList.remove('on'); };
+
+    const guess = new K.CustomOverlay({ content: pinHtml('#F2A93B', '#1A1206', '내 핀'), yAnchor: 1, zIndex: 3 });
+    const answer = new K.CustomOverlay({ content: pinHtml('#2F6FE0', '#FFFFFF', '정답 매장'), yAnchor: 1, zIndex: 4 });
+    const line = new K.Polyline({ strokeWeight: 3, strokeColor: '#0F1720', strokeOpacity: 0.9, strokeStyle: 'dash' });
+    let placed = false, done = false;
+
+    K.event.addListener(map, 'click', (e) => {
+      if (done) return;
+      guess.setPosition(e.latLng);
+      if (!placed) { guess.setMap(map); placed = true; }
+      $('status').textContent = '핀 위치: ' + e.latLng.getLat().toFixed(5) + ', ' + e.latLng.getLng().toFixed(5);
+      $('submit').disabled = false;
+    });
+
+    $('submit').onclick = () => {
+      if (!placed || done) return;
+      done = true;
+      const g = guess.getPosition(), a = new K.LatLng(Q.lat, Q.lng);
+      const km = haversine({ lat: g.getLat(), lng: g.getLng() }, { lat: Q.lat, lng: Q.lng });
+      answer.setPosition(a); answer.setMap(map);
+      line.setPath([g, a]); line.setMap(map);
+      const b = new K.LatLngBounds(); b.extend(g); b.extend(a);
+      map.setBounds(b, 80, 80, 80, 80);
+      $('dist').textContent = fmt(km);
+      $('score').textContent = '+' + Math.round(5000 * Math.exp(-km / 50)).toLocaleString('ko-KR');
+      $('result').classList.add('on');
+      $('aTheme').textContent = Q.theme; $('aStore').textContent = Q.store;
+      $('answer').hidden = false; $('hint').hidden = true;
+      $('status').textContent = '제출 완료';
+      $('submit').hidden = true; $('retry').hidden = false;
+    };
+
+    $('retry').onclick = () => {
+      done = false; placed = false;
+      guess.setMap(null); answer.setMap(null); line.setMap(null);
+      $('result').classList.remove('on');
+      $('answer').hidden = true; $('hint').hidden = false;
+      $('status').textContent = '아직 핀을 찍지 않았어요';
+      $('submit').hidden = false; $('submit').disabled = true; $('retry').hidden = true;
+      map.setLevel(13); map.setCenter(home);
+    };
+  }
+}
+</script>
+</body>
+</html>
