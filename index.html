@@ -30,6 +30,36 @@
       <button type="submit" class="btn primary big" id="startBtn" disabled>문제 불러오는 중…</button>
       <p class="note" id="poolNote"></p>
     </form>
+
+    <section class="panel rules" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">게임 방법</h2>
+      <ol>
+        <li>방탈출 테마 포스터가 나오면, 그 테마가 있는 매장의 위치를 지도에 눌러 핀을 찍어요.</li>
+        <li>라운드마다 <b>60초</b>가 주어져요. 시간이 끝나면 찍어둔 핀으로 자동 제출되고, 핀이 없으면 0점이에요.</li>
+        <li>제출하면 정답 매장과 거리, 점수가 공개돼요.</li>
+      </ol>
+      <h3>점수 계산</h3>
+      <p>라운드당 최대 <b>5,000점</b>이에요. 정답 매장에서 <b>50m 이내</b>면 만점이고, 멀어질수록 점수가 줄어요.</p>
+      <ul>
+        <li><b>지역 점수 (최대 2,000점)</b> 수십 km 단위로 천천히 줄어요. 같은 도시권만 맞혀도 대부분 받아요.</li>
+        <li><b>정밀 점수 (최대 3,000점)</b> 몇 km 안에서 빠르게 줄어요. 역과 동네까지 맞혀야 받을 수 있어요.</li>
+      </ul>
+      <table class="scoretable">
+        <thead><tr><th>거리</th><th class="num">점수</th></tr></thead>
+        <tbody>
+          <tr><td>50m 이내</td><td class="num">5,000</td></tr>
+          <tr><td>500m</td><td class="num">4,523</td></tr>
+          <tr><td>1km</td><td class="num">4,117</td></tr>
+          <tr><td>2km</td><td class="num">3,475</td></tr>
+          <tr><td>5km</td><td class="num">2,407</td></tr>
+          <tr><td>10km</td><td class="num">1,800</td></tr>
+          <tr><td>20km</td><td class="num">1,437</td></tr>
+          <tr><td>50km</td><td class="num">869</td></tr>
+          <tr><td>100km</td><td class="num">378</td></tr>
+        </tbody>
+      </table>
+      <p class="note">점수 = 2,000 × e<sup>−거리/60km</sup> + 3,000 × e<sup>−거리/3km</sup></p>
+    </section>
   </div>
 </section>
 
@@ -40,6 +70,7 @@
     <div class="stats">
       <div class="stat"><small>라운드</small><span id="gRound">1 <i>/ 10</i></span></div>
       <div class="stat"><small>총점</small><span id="gTotal">0</span></div>
+      <div class="stat time" id="gTimeBox"><small>남은 시간</small><span id="gTime">1:00</span></div>
     </div>
   </header>
   <div class="main">

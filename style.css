@@ -30,6 +30,19 @@ b{font-weight:900}
 .seg button{height:48px;border-radius:12px;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer;background:#0F1720;border:1px solid #3A4757;color:#B9C2CC}
 .seg button[aria-checked=true]{background:#2B2418;border:2px solid #F2A93B;color:#F2A93B}
 .note{margin:0;font-size:13px;color:#9AA5B1;text-align:center}
+.rules{gap:10px;font-size:15px;color:#D5CEBF}
+.rules h2{margin:0;font-size:20px;color:#EDE6D6}
+.rules h3{margin:8px 0 0;font-size:16px;color:#EDE6D6}
+.rules ol,.rules ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.rules p{margin:0}
+.rules b{color:#F2A93B;font-weight:700}
+.rules ul li b{display:block}
+.scoretable{width:100%;max-width:320px;border-collapse:collapse;font-size:14px}
+.scoretable th{font-size:12px;color:#9AA5B1;font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid #2A3644}
+.scoretable td{padding:5px 8px;border-bottom:1px solid #1F2A37}
+.scoretable .num{text-align:right}
+.stat.time.warn{border-color:#F2A93B;background:#2B2418}
+.stat.time.warn span{color:#F2A93B}
 
 /* 게임 */
 .game,.final{min-height:100vh;display:flex;flex-direction:column;gap:16px;padding:16px 20px 20px}

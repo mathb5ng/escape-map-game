@@ -2,8 +2,11 @@
   const $ = (id) => document.getElementById(id);
   const HOME = { lat: 36.3, lng: 127.8, level: 13 };
 
-  // ---- 점수 계산 (임시: 나중에 확정) ----
-  const scoreFor = (km) => Math.round(5000 * Math.exp(-km / 50));
+  // ---- 점수 계산 ----
+  // 라운드당 최대 5,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 정밀 점수(최대 3,000, 몇 km 안에서 급감)
+  // 50m 이내는 만점. 시간 안에 핀을 찍지 않으면 0점.
+  const ROUND_SECONDS = 60;
+  const scoreFor = (km) => km <= 0.05 ? 5000 : Math.round(2000 * Math.exp(-km / 60) + 3000 * Math.exp(-km / 3));
 
   const haversine = (a, b) => {
     const R = 6371, r = Math.PI / 180;
@@ -52,7 +55,7 @@
 
   $('startForm').addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
   $('againBtn').addEventListener('click', () => startGame());
-  $('homeBtn').addEventListener('click', () => show('sStart'));
+  $('homeBtn').addEventListener('click', () => { stopTimer(); show('sStart'); });
 
   async function startGame() {
     nick = $('nick').value.trim();
@@ -113,9 +116,25 @@
   }
 
   // ---- 라운드 ----
+  let timer = null;
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const drawTime = (s) => {
+    $('gTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    $('gTimeBox').classList.toggle('warn', s <= 10);
+  };
+  function startTimer() {
+    stopTimer();
+    let left = ROUND_SECONDS; drawTime(left);
+    timer = setInterval(() => {
+      left--; drawTime(Math.max(left, 0));
+      if (left <= 0) { stopTimer(); reveal(true); }
+    }, 1000);
+  }
+
   function startRound() {
     const q = game.qs[game.i];
     game.guess = null; game.done = false;
+    startTimer();
     $('gRound').innerHTML = (game.i + 1) + ' <i>/ ' + game.qs.length + '</i>';
     $('gTotal').textContent = fmtN(game.total);
     $('gPoster').src = q.poster;
@@ -137,31 +156,39 @@
     $('submitBtn').disabled = false;
   }
 
-  $('submitBtn').addEventListener('click', () => {
-    if (!game || game.done || !game.guess) return;
+  $('submitBtn').addEventListener('click', () => { if (game && game.guess) reveal(false); });
+
+  // 정답 공개 (timeout: 시간이 다 돼서 자동 제출)
+  function reveal(timeout) {
+    if (!game || game.done) return;
     game.done = true;
+    stopTimer();
     const q = game.qs[game.i];
     const g = game.guess, a = new K.LatLng(q.lat, q.lng);
-    const km = haversine({ lat: g.getLat(), lng: g.getLng() }, q);
-    const pts = scoreFor(km);
+    const km = g ? haversine({ lat: g.getLat(), lng: g.getLng() }, q) : null;
+    const pts = g ? scoreFor(km) : 0;
     game.total += pts;
     game.log.push({ q, km, pts });
     answerOv.setPosition(a); answerOv.setMap(map);
-    line.setPath([g, a]); line.setMap(map);
-    const b = new K.LatLngBounds(); b.extend(g); b.extend(a);
-    map.setBounds(b, 90, 70, 70, 70);
-    $('rDist').textContent = fmtKm(km);
+    if (g) {
+      line.setPath([g, a]); line.setMap(map);
+      const b = new K.LatLngBounds(); b.extend(g); b.extend(a);
+      map.setBounds(b, 90, 70, 70, 70);
+    } else {
+      map.setLevel(7); map.setCenter(a);
+    }
+    $('rDist').textContent = g ? fmtKm(km) : '핀 없음';
     $('rScore').textContent = '+' + fmtN(pts);
     $('scoreBox').hidden = false;
     $('gTotal').textContent = fmtN(game.total);
     $('aTheme').textContent = q.theme;
     $('aStore').textContent = q.store + (q.region ? ' · ' + q.region : '');
     $('gHint').hidden = true; $('gAnswer').hidden = false;
-    $('gStatus').textContent = '정답 매장을 확인하세요';
+    $('gStatus').textContent = timeout ? (g ? '시간 종료! 찍어둔 핀으로 제출했어요' : '시간 종료! 핀을 찍지 않아 0점이에요') : '정답 매장을 확인하세요';
     $('submitBtn').hidden = true; $('nextBtn').hidden = false;
     $('nextBtn').textContent = game.i + 1 < game.qs.length ? '다음 라운드' : '최종 결과 보기';
     $('nextBtn').focus();
-  });
+  }
 
   $('nextBtn').addEventListener('click', () => {
     game.i++;
@@ -178,7 +205,7 @@
       const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
       td(String(i + 1));
       const c = td(r.q.theme); const sm = document.createElement('small'); sm.textContent = r.q.store + (r.q.region ? ' · ' + r.q.region : ''); c.appendChild(sm);
-      td(fmtKm(r.km), 'num'); td(fmtN(r.pts), 'num');
+      td(r.km == null ? '시간 초과' : fmtKm(r.km), 'num'); td(fmtN(r.pts), 'num');
       rows.appendChild(tr);
     });
     show('sFinal');
