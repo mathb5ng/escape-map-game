@@ -27,7 +27,8 @@
     const end = (ok) => { if (!done) { done = true; res(ok); } };
     i.referrerPolicy = 'no-referrer';
     i.onload = () => end(i.naturalWidth > 0); i.onerror = () => end(false);
-    setTimeout(() => end(false), ms);
+    // 큰 포스터는 늦게 뜰 수 있어서, 시간 초과는 '일단 통과'로 보고 실제 오류만 제외
+    setTimeout(() => end(true), ms);
     i.src = src;
   });
 
@@ -73,7 +74,7 @@
     const cand = shuffle(pool);
     const usedChains = new Set(), usedThemes = new Set();
     const check = async (q) => {
-      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster, 6000)));
+      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster, 5000)));
       const themes = q.themes.filter((t, k) => ok[k]);
       return themes.length ? Object.assign({}, q, { themes }) : null;
     };
@@ -178,6 +179,7 @@
       b.type = 'button'; b.setAttribute('aria-label', (k + 1) + '번째 포스터 크게 보기');
       const im = document.createElement('img');
       im.referrerPolicy = 'no-referrer'; im.alt = '방탈출 테마 포스터 ' + (k + 1); im.src = t.poster;
+      im.onerror = () => { b.remove(); $('gCount').textContent = g.children.length + '개'; };
       b.appendChild(im);
       b.addEventListener('click', () => openLb(q.themes.map((x) => x.poster), k));
       g.appendChild(b);
