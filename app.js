@@ -65,11 +65,16 @@
     $('startBtn').disabled = true; $('startBtn').textContent = '포스터 확인 중…';
     // 포스터가 뜨는 문제만 골라 라운드 수만큼 준비
     const picked = [];
-    for (const q of shuffle(pool)) {
-      if (picked.length >= rounds) break;
-      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster)));
+    // 여러 매장을 동시에 확인해서 시작 대기 시간을 줄임
+    const cand = shuffle(pool);
+    const check = async (q) => {
+      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster, 6000)));
       const themes = q.themes.filter((t, k) => ok[k]);
-      if (themes.length) picked.push(Object.assign({}, q, { themes }));
+      return themes.length ? Object.assign({}, q, { themes }) : null;
+    };
+    for (let i = 0; i < cand.length && picked.length < rounds; ) {
+      const batch = cand.slice(i, i + rounds - picked.length + 2); i += batch.length;
+      for (const r of await Promise.all(batch.map(check))) if (r && picked.length < rounds) picked.push(r);
     }
     $('startBtn').disabled = false; $('startBtn').textContent = '게임 시작';
     if (!picked.length) { $('poolNote').textContent = '포스터를 불러올 수 있는 문제가 없어요. 잠시 뒤 다시 시도해 주세요.'; return; }
