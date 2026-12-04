@@ -31,6 +31,10 @@
     i.src = src;
   });
 
+  // 체인 구분: 매장 이름의 첫 단어 (예: '룸즈에이 강남점' → '룸즈에이')
+  const chainOf = (store) => String(store).trim().split(/\s+/)[0].replace(/\d+호점?$/, '').toLowerCase();
+  const normTheme = (name) => String(name).toLowerCase().replace(/[\s()\[\]:._\-!?]/g, '');
+
   // ---- 상태 ----
   let pool = [], rounds = 10, nick = '';
   let game = null; // { qs, i, total, log, guess, done }
@@ -67,6 +71,7 @@
     const picked = [];
     // 여러 매장을 동시에 확인해서 시작 대기 시간을 줄임
     const cand = shuffle(pool);
+    const usedChains = new Set(), usedThemes = new Set();
     const check = async (q) => {
       const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster, 6000)));
       const themes = q.themes.filter((t, k) => ok[k]);
@@ -74,7 +79,15 @@
     };
     for (let i = 0; i < cand.length && picked.length < rounds; ) {
       const batch = cand.slice(i, i + rounds - picked.length + 2); i += batch.length;
-      for (const r of await Promise.all(batch.map(check))) if (r && picked.length < rounds) picked.push(r);
+      for (const r of await Promise.all(batch.map(check))) {
+        if (!r || picked.length >= rounds) continue;
+        // 같은 체인(매장 이름 첫 단어)이나 같은 테마가 이미 나왔으면 건너뜀: 체인점끼리 포스터가 겹치는 경우 방지
+        const chain = chainOf(r.store);
+        const names = r.themes.map((t) => normTheme(t.name));
+        if (usedChains.has(chain) || names.some((n) => usedThemes.has(n))) continue;
+        usedChains.add(chain); names.forEach((n) => usedThemes.add(n));
+        picked.push(r);
+      }
     }
     $('startBtn').disabled = false; $('startBtn').textContent = '게임 시작';
     if (!picked.length) { $('poolNote').textContent = '포스터를 불러올 수 있는 문제가 없어요. 잠시 뒤 다시 시도해 주세요.'; return; }
