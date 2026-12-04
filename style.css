@@ -46,6 +46,15 @@ b{font-weight:900}
 
 /* 게임 */
 .game,.final{min-height:100vh;display:flex;flex-direction:column;gap:16px;padding:16px 20px 20px}
+/* 큰 화면: 게임 화면을 창 높이에 맞춰 제출 버튼이 항상 보이게 */
+@media(min-width:701px){
+  .game{height:100vh;height:100dvh;min-height:560px;overflow:hidden;gap:12px;padding:12px 20px 16px}
+  .game .main{min-height:0}
+  .game .side{min-height:0;max-height:100%;overflow:hidden}
+  .game .gallery{max-height:none;flex:1 1 auto;min-height:0}
+  .game .mapcol{min-height:0}
+  .game .mapbox{min-height:0}
+}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .stats{display:flex;flex-wrap:wrap;gap:10px}
 .stat{display:flex;flex-direction:column;padding:6px 16px;background:#18222E;border:1px solid #2A3644;border-radius:12px;min-width:96px}
@@ -74,10 +83,11 @@ b{font-weight:900}
 .mapcol{flex:999 1 520px;display:flex;flex-direction:column;gap:12px}
 .mapbox{position:relative;flex:1;min-height:520px;border-radius:16px;overflow:hidden;border:1px solid #2A3644;background:#0B121A}
 #map{position:absolute;inset:0}
-.maptype{position:absolute;top:12px;left:12px;z-index:3;display:flex;border-radius:10px;overflow:hidden;border:1px solid #2A3644}
+.mapctl{position:absolute;top:12px;left:12px;z-index:3;display:flex;flex-wrap:wrap;gap:8px}
+.maptype{display:flex;border-radius:10px;overflow:hidden;border:1px solid #2A3644}
 .maptype button{height:40px;padding:0 14px;border:0;background:#18222E;color:#B9C2CC;font:700 14px 'Noto Sans KR',sans-serif;cursor:pointer}
 .maptype button.on{background:#F2A93B;color:#1A1206}
-.scorebox{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;display:flex;background:rgba(15,23,32,.94);border:1px solid #3A4757;border-radius:16px;overflow:hidden}
+.scorebox{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;background:rgba(15,23,32,.94);border:1px solid #3A4757;border-radius:16px;overflow:hidden}
 .scorebox div{padding:10px 22px;display:flex;flex-direction:column;align-items:center}
 .scorebox small{font-size:12px;color:#9AA5B1}
 .scorebox b{font-size:24px;white-space:nowrap}

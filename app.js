@@ -1,6 +1,8 @@
 {
   const $ = (id) => document.getElementById(id);
-  const HOME = { lat: 36.3, lng: 127.8, level: 13 };
+  // 라운드 시작 시 보이는 지도: 서울. '전국 보기'로 한국 전체를 볼 수 있어요.
+  const HOME = { lat: 37.545, lng: 126.99, level: 8 };
+  const NATION = { lat: 36.3, lng: 127.8, level: 13 };
 
   // ---- 점수 계산 ----
   // 라운드당 최대 5,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 정밀 점수(최대 3,000, 몇 km 안에서 급감)
@@ -103,6 +105,8 @@
             K.event.addListener(map, 'click', onMapClick);
             $('tRoad').onclick = () => setType(false);
             $('tSky').onclick = () => setType(true);
+            $('vSeoul').onclick = () => { map.setLevel(HOME.level); map.setCenter(new K.LatLng(HOME.lat, HOME.lng)); };
+            $('vNation').onclick = () => { map.setLevel(NATION.level); map.setCenter(new K.LatLng(NATION.lat, NATION.lng)); };
             resolve();
           });
         } catch (e) { fail(); }
