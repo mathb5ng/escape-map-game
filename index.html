@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이 방, 어디야?</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -34,7 +34,8 @@
     <section class="panel rules" aria-labelledby="rulesTitle">
       <h2 id="rulesTitle">게임 방법</h2>
       <ol>
-        <li>방탈출 테마 포스터가 나오면, 그 테마가 있는 매장의 위치를 지도에 눌러 핀을 찍어요.</li>
+        <li>한 라운드에 <b>매장 하나</b>가 나와요. 그 매장에서 운영 중인 테마 포스터들을 모두 보고, 매장 위치를 지도에 눌러 핀을 찍어요.</li>
+        <li>도저히 감이 안 오면 <b>힌트</b>를 눌러 매장 이름을 볼 수 있어요. 대신 그 라운드 점수는 <b>40%만</b> 받아요.</li>
         <li>시간 제한은 없어요. 지도를 마음껏 확대하고 옮겨 보면서 신중하게 찍으세요.</li>
         <li>제출하면 정답 매장과 거리, 점수가 공개돼요.</li>
       </ol>
@@ -45,20 +46,20 @@
         <li><b>정밀 점수 (최대 3,000점)</b> 몇 km 안에서 빠르게 줄어요. 역과 동네까지 맞혀야 받을 수 있어요.</li>
       </ul>
       <table class="scoretable">
-        <thead><tr><th>거리</th><th class="num">점수</th></tr></thead>
+        <thead><tr><th>거리</th><th class="num">점수</th><th class="num">힌트 사용 시</th></tr></thead>
         <tbody>
-          <tr><td>50m 이내</td><td class="num">5,000</td></tr>
-          <tr><td>500m</td><td class="num">4,523</td></tr>
-          <tr><td>1km</td><td class="num">4,117</td></tr>
-          <tr><td>2km</td><td class="num">3,475</td></tr>
-          <tr><td>5km</td><td class="num">2,407</td></tr>
-          <tr><td>10km</td><td class="num">1,800</td></tr>
-          <tr><td>20km</td><td class="num">1,437</td></tr>
-          <tr><td>50km</td><td class="num">869</td></tr>
-          <tr><td>100km</td><td class="num">378</td></tr>
+          <tr><td>50m 이내</td><td class="num">5,000</td><td class="num">2,000</td></tr>
+          <tr><td>500m</td><td class="num">4,523</td><td class="num">1,809</td></tr>
+          <tr><td>1km</td><td class="num">4,117</td><td class="num">1,647</td></tr>
+          <tr><td>2km</td><td class="num">3,475</td><td class="num">1,390</td></tr>
+          <tr><td>5km</td><td class="num">2,407</td><td class="num">963</td></tr>
+          <tr><td>10km</td><td class="num">1,800</td><td class="num">720</td></tr>
+          <tr><td>20km</td><td class="num">1,437</td><td class="num">575</td></tr>
+          <tr><td>50km</td><td class="num">869</td><td class="num">348</td></tr>
+          <tr><td>100km</td><td class="num">378</td><td class="num">151</td></tr>
         </tbody>
       </table>
-      <p class="note">점수 = 2,000 × e<sup>−거리/60km</sup> + 3,000 × e<sup>−거리/3km</sup></p>
+      <p class="note">점수 = 2,000 × e<sup>−거리/60km</sup> + 3,000 × e<sup>−거리/3km</sup><br>힌트를 쓴 라운드는 위 점수의 40%</p>
     </section>
   </div>
 </section>
@@ -74,9 +75,12 @@
   </header>
   <div class="main">
     <div class="side">
-      <div class="poster-box"><img class="poster" id="gPoster" alt="방탈출 테마 포스터" referrerpolicy="no-referrer"></div>
-      <div class="card" id="gHint"><small>안내</small>이 포스터의 매장은 어디에 있을까요? 지도를 확대해서 최대한 정확한 위치를 눌러 핀을 찍으세요.</div>
-      <div class="card" id="gAnswer" hidden><small class="blue">정답</small><div class="big" id="aTheme"></div><div class="sub" id="aStore"></div></div>
+      <div class="gallery-head"><b>이 매장의 테마 <span id="gCount"></span></b><span>포스터를 누르면 크게 볼 수 있어요</span></div>
+      <div class="gallery" id="gGallery"></div>
+      <div class="card" id="gHint"><small>안내</small>이 포스터들의 매장은 어디에 있을까요? 지도를 확대해서 최대한 정확한 위치를 눌러 핀을 찍으세요.</div>
+      <button type="button" class="btn hint" id="hintBtn">힌트: 매장 이름 보기 <small>(이번 라운드 점수 40%만)</small></button>
+      <div class="card hintcard" id="gHintShown" hidden><small>힌트 · 매장 이름</small><div class="big" id="hStore"></div></div>
+      <div class="card" id="gAnswer" hidden><small class="blue">정답</small><div class="big" id="aStore"></div><div class="sub" id="aRegion"></div></div>
     </div>
     <div class="mapcol">
       <div class="mapbox">
@@ -116,17 +120,28 @@
       <div class="total" id="fTotal">0</div>
       <p class="sub" id="fNick"></p>
       <table class="rounds">
-        <thead><tr><th>라운드</th><th>테마 · 매장</th><th class="num">거리</th><th class="num">점수</th></tr></thead>
+        <thead><tr><th>라운드</th><th>매장</th><th class="num">거리</th><th class="num">점수</th></tr></thead>
         <tbody id="fRows"></tbody>
       </table>
     </div>
   </div>
 </section>
 
+<!-- 포스터 크게 보기 -->
+<div class="lightbox" id="lb" hidden role="dialog" aria-modal="true" aria-label="포스터 크게 보기">
+  <img id="lbImg" alt="" referrerpolicy="no-referrer">
+  <div class="lb-bar">
+    <button type="button" class="btn ghost" id="lbPrev" aria-label="이전 포스터">‹</button>
+    <span id="lbPos"></span>
+    <button type="button" class="btn ghost" id="lbNext" aria-label="다음 포스터">›</button>
+    <button type="button" class="btn primary" id="lbClose">닫기</button>
+  </div>
+</div>
+
 <script>
 // 카카오 개발자 사이트에서 받은 JavaScript 키 (https://mathb5ng.github.io 도메인에서만 작동)
 const KAKAO_JS_KEY = 'bab59e01de3d73f2f34f35ac783d73d7';
 </script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -53,9 +53,24 @@ b{font-weight:900}
 .stat span{font-size:20px;font-weight:900}
 .stat i{font-style:normal;color:#6B7785;font-weight:500}
 .main{flex:1;display:flex;flex-wrap:wrap;gap:16px}
-.side{flex:1 1 300px;max-width:420px;display:flex;flex-direction:column;gap:12px}
-.poster-box{width:100%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#18222E;border:1px solid #2A3644}
-.poster{width:100%;height:100%;object-fit:cover;display:block}
+.side{flex:1 1 340px;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.gallery-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;font-size:15px}
+.gallery-head span{font-size:13px;color:#9AA5B1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:62vh;overflow-y:auto;padding-right:2px}
+.gallery button{padding:0;border:1px solid #2A3644;border-radius:12px;background:#0B121A;cursor:zoom-in;aspect-ratio:3/4;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.gallery button:focus-visible{outline:3px solid #7FB2FF;outline-offset:2px}
+.gallery img{width:100%;height:100%;object-fit:contain;display:block}
+.gallery.one{grid-template-columns:minmax(0,1fr)}
+.gallery.one button{aspect-ratio:auto;max-height:62vh}
+.gallery.one img{height:auto;max-height:62vh}
+.btn.hint{height:auto;min-height:52px;padding:8px 16px;background:transparent;color:#F2C987;border:1px dashed #F2A93B;font-size:16px;flex-wrap:wrap;gap:4px}
+.btn.hint small{font-weight:500;font-size:13px;color:#B9C2CC}
+.btn.hint:disabled{opacity:.5;cursor:default}
+.hintcard{border-color:#F2A93B;background:#2B2418}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(5,9,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.lightbox img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:8px}
+.lb-bar{display:flex;align-items:center;gap:10px;color:#B9C2CC}
+.lb-bar .ghost{width:52px;padding:0;font-size:26px}
 .mapcol{flex:999 1 520px;display:flex;flex-direction:column;gap:12px}
 .mapbox{position:relative;flex:1;min-height:520px;border-radius:16px;overflow:hidden;border:1px solid #2A3644;background:#0B121A}
 #map{position:absolute;inset:0}
@@ -86,9 +101,8 @@ b{font-weight:900}
 .rounds td small{display:block;color:#9AA5B1;font-size:13px}
 
 @media(max-width:700px){
-  .side{max-width:none;flex-direction:row;align-items:stretch}
-  .poster-box{width:38%;flex:none}
-  .side .card{flex:1}
+  .side{max-width:none}
+  .gallery{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}
   .mapbox{min-height:58vh}
   .btn{padding:0 18px}
 }

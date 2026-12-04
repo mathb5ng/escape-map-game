@@ -5,6 +5,7 @@
   // ---- 점수 계산 ----
   // 라운드당 최대 5,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 정밀 점수(최대 3,000, 몇 km 안에서 급감)
   // 50m 이내는 만점.
+  const HINT_RATE = 0.4; // 힌트(매장 이름)를 보면 그 라운드 점수의 40%만
   const scoreFor = (km) => km <= 0.05 ? 5000 : Math.round(2000 * Math.exp(-km / 60) + 3000 * Math.exp(-km / 3));
 
   const haversine = (a, b) => {
@@ -45,10 +46,10 @@
   fetch('data/questions.json', { cache: 'no-cache' })
     .then((r) => r.json())
     .then((qs) => {
-      pool = qs.filter((q) => q && q.poster && isFinite(q.lat) && isFinite(q.lng));
+      pool = qs.filter((q) => q && Array.isArray(q.themes) && q.themes.length && isFinite(q.lat) && isFinite(q.lng));
       $('startBtn').disabled = pool.length === 0;
       $('startBtn').textContent = pool.length ? '게임 시작' : '문제가 없어요';
-      $('poolNote').textContent = '현재 문제 ' + fmtN(pool.length) + '개' + (pool.length < 15 ? ' · 문제가 라운드 수보다 적으면 있는 만큼만 출제돼요' : '');
+      $('poolNote').textContent = '현재 매장 ' + fmtN(pool.length) + '곳 · 테마 ' + fmtN(pool.reduce((a, q) => a + q.themes.length, 0)) + '개' + (pool.length < 15 ? ' · 문제가 라운드 수보다 적으면 있는 만큼만 출제돼요' : '');
     })
     .catch(() => { $('startBtn').textContent = '문제를 불러오지 못했어요'; });
 
@@ -64,7 +65,9 @@
     const picked = [];
     for (const q of shuffle(pool)) {
       if (picked.length >= rounds) break;
-      if (await loadImg(q.poster)) picked.push(q);
+      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster)));
+      const themes = q.themes.filter((t, k) => ok[k]);
+      if (themes.length) picked.push(Object.assign({}, q, { themes }));
     }
     $('startBtn').disabled = false; $('startBtn').textContent = '게임 시작';
     if (!picked.length) { $('poolNote').textContent = '포스터를 불러올 수 있는 문제가 없어요. 잠시 뒤 다시 시도해 주세요.'; return; }
@@ -120,7 +123,10 @@
     game.guess = null; game.done = false;
     $('gRound').innerHTML = (game.i + 1) + ' <i>/ ' + game.qs.length + '</i>';
     $('gTotal').textContent = fmtN(game.total);
-    $('gPoster').src = q.poster;
+    game.hint = false;
+    renderGallery(q);
+    $('hintBtn').hidden = false; $('hintBtn').disabled = false;
+    $('gHintShown').hidden = true;
     $('gHint').hidden = false; $('gAnswer').hidden = true; $('scoreBox').hidden = true;
     $('gStatus').textContent = '아직 핀을 찍지 않았어요';
     $('submitBtn').hidden = false; $('submitBtn').disabled = true; $('nextBtn').hidden = true;
@@ -139,6 +145,48 @@
     $('submitBtn').disabled = false;
   }
 
+  // ---- 포스터 갤러리 & 크게 보기 ----
+  let lbList = [], lbAt = 0;
+  function renderGallery(q) {
+    const g = $('gGallery'); g.textContent = '';
+    g.classList.toggle('one', q.themes.length === 1);
+    $('gCount').textContent = q.themes.length + '개';
+    q.themes.forEach((t, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-label', (k + 1) + '번째 포스터 크게 보기');
+      const im = document.createElement('img');
+      im.referrerPolicy = 'no-referrer'; im.alt = '방탈출 테마 포스터 ' + (k + 1); im.src = t.poster;
+      b.appendChild(im);
+      b.addEventListener('click', () => openLb(q.themes.map((x) => x.poster), k));
+      g.appendChild(b);
+    });
+  }
+  function openLb(list, k) { lbList = list; lbAt = k; drawLb(); $('lb').hidden = false; $('lbClose').focus(); }
+  function drawLb() {
+    $('lbImg').src = lbList[lbAt];
+    $('lbPos').textContent = (lbAt + 1) + ' / ' + lbList.length;
+    $('lbPrev').disabled = $('lbNext').disabled = lbList.length < 2;
+  }
+  const lbMove = (d) => { lbAt = (lbAt + d + lbList.length) % lbList.length; drawLb(); };
+  $('lbPrev').addEventListener('click', () => lbMove(-1));
+  $('lbNext').addEventListener('click', () => lbMove(1));
+  $('lbClose').addEventListener('click', () => { $('lb').hidden = true; });
+  $('lb').addEventListener('click', (e) => { if (e.target === $('lb')) $('lb').hidden = true; });
+  $('lb').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') $('lb').hidden = true;
+    else if (e.key === 'ArrowLeft') lbMove(-1);
+    else if (e.key === 'ArrowRight') lbMove(1);
+  });
+
+  // ---- 힌트 ----
+  $('hintBtn').addEventListener('click', () => {
+    if (!game || game.done || game.hint) return;
+    game.hint = true;
+    $('hStore').textContent = game.qs[game.i].store;
+    $('gHintShown').hidden = false;
+    $('hintBtn').hidden = true;
+  });
+
   $('submitBtn').addEventListener('click', () => { if (game && game.guess) reveal(false); });
 
   // 정답 공개 (timeout: 시간이 다 돼서 자동 제출)
@@ -148,9 +196,9 @@
     const q = game.qs[game.i];
     const g = game.guess, a = new K.LatLng(q.lat, q.lng);
     const km = g ? haversine({ lat: g.getLat(), lng: g.getLng() }, q) : null;
-    const pts = g ? scoreFor(km) : 0;
+    const pts = g ? Math.round(scoreFor(km) * (game.hint ? HINT_RATE : 1)) : 0;
     game.total += pts;
-    game.log.push({ q, km, pts });
+    game.log.push({ q, km, pts, hint: game.hint });
     answerOv.setPosition(a); answerOv.setMap(map);
     if (g) {
       line.setPath([g, a]); line.setMap(map);
@@ -160,12 +208,13 @@
       map.setLevel(7); map.setCenter(a);
     }
     $('rDist').textContent = g ? fmtKm(km) : '핀 없음';
-    $('rScore').textContent = '+' + fmtN(pts);
+    $('rScore').textContent = '+' + fmtN(pts) + (game.hint ? ' (힌트)' : '');
     $('scoreBox').hidden = false;
     $('gTotal').textContent = fmtN(game.total);
-    $('aTheme').textContent = q.theme;
-    $('aStore').textContent = q.store + (q.region ? ' · ' + q.region : '');
+    $('aStore').textContent = q.store;
+    $('aRegion').textContent = (q.region ? q.region + ' · ' : '') + '테마 ' + q.themes.length + '개';
     $('gHint').hidden = true; $('gAnswer').hidden = false;
+    $('hintBtn').hidden = true; $('gHintShown').hidden = true;
     $('gStatus').textContent = timeout ? (g ? '시간 종료! 찍어둔 핀으로 제출했어요' : '시간 종료! 핀을 찍지 않아 0점이에요') : '정답 매장을 확인하세요';
     $('submitBtn').hidden = true; $('nextBtn').hidden = false;
     $('nextBtn').textContent = game.i + 1 < game.qs.length ? '다음 라운드' : '최종 결과 보기';
@@ -186,7 +235,7 @@
       const tr = document.createElement('tr');
       const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
       td(String(i + 1));
-      const c = td(r.q.theme); const sm = document.createElement('small'); sm.textContent = r.q.store + (r.q.region ? ' · ' + r.q.region : ''); c.appendChild(sm);
+      const c = td(r.q.store); const sm = document.createElement('small'); sm.textContent = (r.q.region ? r.q.region + ' · ' : '') + '테마 ' + r.q.themes.length + '개' + (r.hint ? ' · 힌트 사용' : ''); c.appendChild(sm);
       td(r.km == null ? '시간 초과' : fmtKm(r.km), 'num'); td(fmtN(r.pts), 'num');
       rows.appendChild(tr);
     });
