@@ -36,6 +36,20 @@
   const chainOf = (store) => String(store).trim().split(/\s+/)[0].replace(/\d+호점?$/, '').toLowerCase();
   const normTheme = (name) => String(name).toLowerCase().replace(/[\s()\[\]:._\-!?]/g, '');
 
+  // 포스터를 작게 줄여서 빨리 받기: 무료 이미지 변환 서비스(wsrv.nl)로 크기를 줄이고 webp로 받음.
+  // 변환이 실패하면 원본 주소로 다시 시도.
+  const small = (u, w) => 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=' + w + '&output=webp&q=80';
+  const setPoster = (img, u, w, onFail) => {
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => {
+      if (img.dataset.fallback) { if (onFail) onFail(); return; }
+      img.dataset.fallback = '1'; img.src = u;
+    };
+    img.src = small(u, w);
+  };
+  // 다음 라운드 포스터를 미리 받아두기
+  const prefetch = (q) => { if (q) q.themes.forEach((t) => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = small(t.poster, 480); }); };
+
   // ---- 상태 ----
   let pool = [], rounds = 10, nick = '';
   let game = null; // { qs, i, total, log, guess, done }
@@ -74,7 +88,7 @@
     const cand = shuffle(pool);
     const usedChains = new Set(), usedThemes = new Set();
     const check = async (q) => {
-      const ok = await Promise.all(q.themes.map((t) => loadImg(t.poster, 5000)));
+      const ok = await Promise.all(q.themes.map(async (t) => (await loadImg(small(t.poster, 480), 5000)) || loadImg(t.poster, 5000)));
       const themes = q.themes.filter((t, k) => ok[k]);
       return themes.length ? Object.assign({}, q, { themes }) : null;
     };
@@ -148,6 +162,7 @@
     $('gTotal').textContent = fmtN(game.total);
     game.hint = false;
     renderGallery(q);
+    prefetch(game.qs[game.i + 1]);
     $('hintBtn').hidden = false; $('hintBtn').disabled = false;
     $('gHintShown').hidden = true;
     $('gHint').hidden = false; $('gAnswer').hidden = true; $('scoreBox').hidden = true;
@@ -178,8 +193,8 @@
       const b = document.createElement('button');
       b.type = 'button'; b.setAttribute('aria-label', (k + 1) + '번째 포스터 크게 보기');
       const im = document.createElement('img');
-      im.referrerPolicy = 'no-referrer'; im.alt = '방탈출 테마 포스터 ' + (k + 1); im.src = t.poster;
-      im.onerror = () => { b.remove(); $('gCount').textContent = g.children.length + '개'; };
+      im.alt = '방탈출 테마 포스터 ' + (k + 1); im.decoding = 'async';
+      setPoster(im, t.poster, 480, () => { b.remove(); $('gCount').textContent = g.children.length + '개'; });
       b.appendChild(im);
       b.addEventListener('click', () => openLb(q.themes.map((x) => x.poster), k));
       g.appendChild(b);
@@ -187,7 +202,7 @@
   }
   function openLb(list, k) { lbList = list; lbAt = k; drawLb(); $('lb').hidden = false; $('lbClose').focus(); }
   function drawLb() {
-    $('lbImg').src = lbList[lbAt];
+    const li = $('lbImg'); delete li.dataset.fallback; setPoster(li, lbList[lbAt], 1400);
     $('lbPos').textContent = (lbAt + 1) + ' / ' + lbList.length;
     $('lbPrev').disabled = $('lbNext').disabled = lbList.length < 2;
   }
