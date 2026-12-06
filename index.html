@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이 방, 어디야?</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -27,6 +27,7 @@
         <button type="button" role="radio" data-mode="hard">하드<small>전국 모든 매장</small></button>
       </div>
       <button type="submit" class="btn primary big" id="startBtn" disabled>문제 불러오는 중…</button>
+      <button type="button" class="btn ghost big" id="rankViewBtn">랭킹 보기</button>
       <p class="note" id="poolNote"></p>
       <p class="note">게임이 끝나면 이 닉네임으로 점수가 랭킹에 자동 등록돼요.</p>
     </form>
@@ -153,6 +154,18 @@
 </section>
 
 <!-- 포스터 크게 보기 -->
+<div class="rv" id="rv" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="panel rv-box">
+    <div class="rv-head"><h2 id="rvTitle">랭킹</h2><button type="button" class="btn ghost" id="rvClose">닫기</button></div>
+    <div class="seg two" id="rvSeg" role="radiogroup" aria-label="난이도">
+      <button type="button" role="radio" data-mode="normal">노멀</button>
+      <button type="button" role="radio" data-mode="hard">하드</button>
+    </div>
+    <p class="note" id="rvMsg" role="status"></p>
+    <ol class="ranklist" id="rvList"></ol>
+  </div>
+</div>
+
 <div class="lightbox" id="lb" hidden role="dialog" aria-modal="true" aria-label="포스터 크게 보기">
   <img id="lbImg" alt="" referrerpolicy="no-referrer">
   <div class="lb-bar">
@@ -171,6 +184,6 @@ const KAKAO_JS_KEY = 'bab59e01de3d73f2f34f35ac783d73d7';
 // 랭킹용 Firebase 설정 (Firebase 콘솔 → 프로젝트 설정 → 웹 앱의 apiKey, projectId)
 const FIREBASE = { apiKey: 'AIzaSyA1T9iYk1oUvj7N3AsHHipDGlv58HjVu5s', projectId: 'escape-map-game' };
 </script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

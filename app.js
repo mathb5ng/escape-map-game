@@ -314,26 +314,56 @@
     $('rankForm').hidden = false;
     loadRank();
   }
+  async function fetchRank(m) {
+    const r = await fetch(fsBase() + ':runQuery?key=' + FIREBASE.apiKey, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'rank_' + m + '_10' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 20 } })
+    });
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).filter((x) => x.document).map((x) => ({
+      id: x.document.name.split('/').pop(), nick: x.document.fields.nick.stringValue, score: +x.document.fields.score.integerValue
+    }));
+  }
+  function renderRank(list, rows, myId) {
+    list.textContent = '';
+    rows.forEach((row, i) => {
+      const li = document.createElement('li'); if (row.id === myId) li.className = 'me';
+      const a = document.createElement('span'); a.className = 'rk'; a.textContent = i + 1;
+      const b = document.createElement('span'); b.className = 'nm'; b.textContent = row.nick;
+      const c = document.createElement('span'); c.className = 'sc'; c.textContent = fmtN(row.score);
+      li.append(a, b, c); list.appendChild(li);
+    });
+  }
   async function loadRank(myId) {
     const list = $('rankList'); list.textContent = '';
     try {
-      const r = await fetch(fsBase() + ':runQuery?key=' + FIREBASE.apiKey, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: rankCol(game) }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 20 } })
-      });
-      const rows = (await r.json()).filter((x) => x.document).map((x) => ({
-        id: x.document.name.split('/').pop(), nick: x.document.fields.nick.stringValue, score: +x.document.fields.score.integerValue
-      }));
+      const rows = await fetchRank(game.mode);
       if (!rows.length) { $('rankMsg').textContent = '아직 등록된 기록이 없어요. 첫 번째로 등록해 보세요!'; return; }
-      rows.forEach((row, i) => {
-        const li = document.createElement('li'); if (row.id === myId) li.className = 'me';
-        const a = document.createElement('span'); a.className = 'rk'; a.textContent = i + 1;
-        const b = document.createElement('span'); b.className = 'nm'; b.textContent = row.nick;
-        const c = document.createElement('span'); c.className = 'sc'; c.textContent = fmtN(row.score);
-        li.append(a, b, c); list.appendChild(li);
-      });
+      renderRank(list, rows, myId);
     } catch (e) { $('rankMsg').textContent = '랭킹을 불러오지 못했어요.'; }
   }
+
+  // ---- 첫 화면 랭킹 보기 ----
+  let viewMode = 'normal', viewReq = 0;
+  async function showRankView(m) {
+    viewMode = m; const req = ++viewReq;
+    $('rvSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === m));
+    const list = $('rvList'), msg = $('rvMsg'); list.textContent = '';
+    if (!RANK_ON) { msg.textContent = '랭킹 서버가 아직 연결되지 않았어요.'; return; }
+    msg.textContent = '불러오는 중…';
+    try {
+      const rows = await fetchRank(m);
+      if (req !== viewReq) return;
+      msg.textContent = rows.length ? '' : '아직 등록된 기록이 없어요.';
+      renderRank(list, rows);
+    } catch (e) { if (req === viewReq) msg.textContent = '랭킹을 불러오지 못했어요.'; }
+  }
+  $('rankViewBtn').addEventListener('click', () => { $('rv').hidden = false; showRankView(mode); });
+  $('rvSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => showRankView(b.dataset.mode)));
+  $('rvClose').addEventListener('click', () => { $('rv').hidden = true; });
+  $('rv').addEventListener('click', (e) => { if (e.target === $('rv')) $('rv').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('rv').hidden) $('rv').hidden = true; });
+
   async function submitRank(e) {
     if (e) e.preventDefault();
     if (!RANK_ON || rankSent || !game) return;
