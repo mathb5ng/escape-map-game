@@ -56,13 +56,7 @@
   let game = null; // { qs, i, total, log, guess, done }
 
   // ---- 시작 화면 ----
-  const seg = $('roundSeg');
-  const setRounds = (n) => {
-    rounds = n;
-    for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-checked', String(+b.dataset.n === n));
-  };
-  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setRounds(+b.dataset.n); });
-  setRounds(10);
+  // 한 판은 항상 10라운드
   try { $('nick').value = localStorage.getItem('nick') || ''; } catch (e) {}
 
   // ---- 난이도 (노멀: 평점 좋은 매장만 / 하드: 모든 매장) ----
@@ -79,7 +73,7 @@
       pool = qs;
       $('startBtn').disabled = pool.length === 0;
       $('startBtn').textContent = pool.length ? MODE_NAME[m] + ' 모드 시작' : '문제가 없어요';
-      $('poolNote').textContent = MODE_NAME[m] + ' 모드 · 매장 ' + fmtN(pool.length) + '곳 · 테마 ' + fmtN(pool.reduce((a, q) => a + q.themes.length, 0)) + '개';
+      $('poolNote').textContent = MODE_NAME[m] + ' 모드 · 10라운드 · 매장 ' + fmtN(pool.length) + '곳 · 테마 ' + fmtN(pool.reduce((a, q) => a + q.themes.length, 0)) + '개';
     }).catch(() => { delete pools[m]; $('startBtn').textContent = '문제를 불러오지 못했어요'; });
   }
   const setMode = (m) => {
@@ -305,13 +299,14 @@
   // ---- 랭킹 (Firebase Firestore, 난이도·라운드 수별로 따로) ----
   const RANK_ON = typeof FIREBASE !== 'undefined' && FIREBASE && FIREBASE.projectId && !/YOUR_/.test(FIREBASE.projectId);
   const fsBase = () => 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents';
-  const rankCol = (g) => 'rank_' + g.mode + '_' + g.qs.length;
+  const rankCol = (g) => 'rank_' + g.mode + '_10';
   let rankSent = false;
   function setupRank() {
     rankSent = false;
-    $('rankTitle').textContent = '랭킹 · ' + MODE_NAME[game.mode] + ' ' + game.qs.length + '라운드';
+    $('rankTitle').textContent = '랭킹 · ' + MODE_NAME[game.mode] + ' 모드';
     $('rankNick').value = nick;
     $('rankMsg').textContent = '';
+    if (RANK_ON && game.qs.length !== 10) { $('rankForm').hidden = true; $('rankMsg').textContent = '이번 판은 10라운드를 다 채우지 못해 랭킹에 등록할 수 없어요.'; loadRank(); return; }
     if (!RANK_ON) { $('rankForm').hidden = true; $('rankMsg').textContent = '랭킹 서버가 아직 연결되지 않았어요.'; $('rankList').textContent = ''; return; }
     $('rankForm').hidden = false; $('rankBtn').disabled = false;
     loadRank();
