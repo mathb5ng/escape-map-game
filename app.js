@@ -5,10 +5,10 @@
   const NATION = { lat: 36.3, lng: 127.8, level: 13 };
 
   // ---- 점수 계산 ----
-  // 라운드당 최대 5,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 정밀 점수(최대 3,000, 몇 km 안에서 급감)
-  // 50m 이내는 만점.
+  // 라운드당 최대 10,000점 = 지역 점수(최대 2,000, 수십 km 단위) + 동네 점수(최대 3,000, 몇 km 안에서 급감)
+  //   + 정밀 보너스(최대 5,000, 100m마다 약 1/3로 감소). 20m 이내는 만점.
   const HINT_RATE = 0.4; // 힌트(매장 이름)를 보면 그 라운드 점수의 40%만
-  const scoreFor = (km) => km <= 0.05 ? 5000 : Math.round(2000 * Math.exp(-km / 60) + 3000 * Math.exp(-km / 3));
+  const scoreFor = (km) => km <= 0.02 ? 10000 : Math.round(2000 * Math.exp(-km / 60) + 3000 * Math.exp(-km / 3) + 5000 * Math.exp(-km / 0.1));
 
   const haversine = (a, b) => {
     const R = 6371, r = Math.PI / 180;
