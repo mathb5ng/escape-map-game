@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>이 방, 어디야?</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -21,6 +21,11 @@
     <form class="panel" id="startForm">
       <label class="lbl" for="nick">닉네임</label>
       <input id="nick" type="text" maxlength="12" placeholder="랭킹에 표시될 이름" autocomplete="nickname">
+      <span class="lbl">난이도</span>
+      <div class="seg two" id="modeSeg" role="radiogroup" aria-label="난이도">
+        <button type="button" role="radio" data-mode="normal">노멀<small>평점 좋은 유명 매장</small></button>
+        <button type="button" role="radio" data-mode="hard">하드<small>전국 모든 매장</small></button>
+      </div>
       <span class="lbl">라운드 수</span>
       <div class="seg" id="roundSeg" role="radiogroup" aria-label="라운드 수">
         <button type="button" role="radio" data-n="5">5라운드</button>
@@ -34,6 +39,7 @@
     <section class="panel rules" aria-labelledby="rulesTitle">
       <h2 id="rulesTitle">게임 방법</h2>
       <ol>
+        <li><b>노멀</b>은 평점이 좋은 유명 매장만, <b>하드</b>는 전국의 모든 매장이 나와요. 랭킹은 난이도와 라운드 수별로 따로 기록돼요.</li>
         <li>한 라운드에 <b>매장 하나</b>가 나와요. 같은 체인점(예: 룸즈에이 여러 지점)은 한 게임에 한 번만 나와요. 그 매장에서 운영 중인 테마 포스터들을 모두 보고, 매장 위치를 지도에 눌러 핀을 찍어요.</li>
         <li>도저히 감이 안 오면 <b>힌트</b>를 눌러 매장 이름을 볼 수 있어요. 대신 그 라운드 점수는 <b>40%만</b> 받아요.</li>
         <li>시간 제한은 없어요. 지도를 마음껏 확대하고 옮겨 보면서 신중하게 찍으세요.</li>
@@ -130,6 +136,18 @@
         <tbody id="fRows"></tbody>
       </table>
     </div>
+    <div class="panel rank">
+      <h2 id="rankTitle">랭킹</h2>
+      <form class="rankform" id="rankForm">
+        <label class="lbl" for="rankNick">닉네임</label>
+        <div class="rankrow">
+          <input id="rankNick" type="text" maxlength="12" placeholder="랭킹에 표시될 이름">
+          <button type="submit" class="btn primary" id="rankBtn">랭킹 등록</button>
+        </div>
+      </form>
+      <p class="note" id="rankMsg" role="status"></p>
+      <ol class="ranklist" id="rankList"></ol>
+    </div>
   </div>
 </section>
 
@@ -148,6 +166,10 @@
 // 카카오 개발자 사이트에서 받은 JavaScript 키 (https://mathb5ng.github.io 도메인에서만 작동)
 const KAKAO_JS_KEY = 'bab59e01de3d73f2f34f35ac783d73d7';
 </script>
-<script src="app.js?v=11"></script>
+<script>
+// 랭킹용 Firebase 설정 (Firebase 콘솔 → 프로젝트 설정 → 웹 앱의 apiKey, projectId)
+const FIREBASE = { apiKey: 'YOUR_API_KEY', projectId: 'YOUR_PROJECT_ID' };
+</script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

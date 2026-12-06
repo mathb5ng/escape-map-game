@@ -116,3 +116,23 @@ b{font-weight:900}
   .mapbox{min-height:58vh}
   .btn{padding:0 18px}
 }
+
+/* 난이도 선택 */
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.two button{height:auto;min-height:56px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.seg.two button small{font-size:12px;font-weight:500;color:#9AA5B1}
+.seg.two button[aria-checked=true] small{color:#F2C987}
+/* 랭킹 */
+.final-in{flex-wrap:wrap;gap:16px;align-items:flex-start}
+.panel.rank{max-width:420px;flex:1 1 320px}
+.panel.rank h2{margin:0;font-size:20px}
+.rankform{display:flex;flex-direction:column;gap:8px}
+.rankrow{display:flex;gap:8px}
+.rankrow input{flex:1;height:52px;border-radius:12px;border:1px solid #3A4757;background:#0F1720;color:#EDE6D6;font:16px 'Noto Sans KR',sans-serif;padding:0 14px}
+.ranklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ranklist li{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:10px;background:#0F1720;border:1px solid #2A3644}
+.ranklist li.me{background:#2B2418;border-color:#F2A93B}
+.ranklist .rk{width:28px;font-weight:900;color:#9AA5B1}
+.ranklist li:nth-child(1) .rk{color:#F2C14E}.ranklist li:nth-child(2) .rk{color:#C9D1DA}.ranklist li:nth-child(3) .rk{color:#D79A6B}
+.ranklist .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranklist .sc{font-weight:900}

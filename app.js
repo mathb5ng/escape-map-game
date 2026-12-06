@@ -51,7 +51,8 @@
   const prefetch = (q) => { if (q) q.themes.forEach((t) => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = small(t.poster, 480); }); };
 
   // ---- 상태 ----
-  let pool = [], rounds = 10, nick = '';
+  let pool = [], rounds = 10, nick = '', mode = 'normal';
+  const pools = {};
   let game = null; // { qs, i, total, log, guess, done }
 
   // ---- 시작 화면 ----
@@ -64,18 +65,36 @@
   setRounds(10);
   try { $('nick').value = localStorage.getItem('nick') || ''; } catch (e) {}
 
-  fetch('data/questions.json', { cache: 'no-cache' })
-    .then((r) => r.json())
-    .then((qs) => {
-      pool = qs.filter((q) => q && Array.isArray(q.themes) && q.themes.length && isFinite(q.lat) && isFinite(q.lng));
+  // ---- 난이도 (노멀: 평점 좋은 매장만 / 하드: 모든 매장) ----
+  const MODE_FILE = { normal: 'data/questions.json', hard: 'data/questions_hard.json' };
+  const MODE_NAME = { normal: '노멀', hard: '하드' };
+  const modeSeg = $('modeSeg');
+  function loadPool() {
+    $('startBtn').disabled = true; $('startBtn').textContent = '문제 불러오는 중…';
+    const m = mode;
+    const p = pools[m] || (pools[m] = fetch(MODE_FILE[m], { cache: 'no-cache' }).then((r) => r.json())
+      .then((qs) => qs.filter((q) => q && Array.isArray(q.themes) && q.themes.length && isFinite(q.lat) && isFinite(q.lng))));
+    p.then((qs) => {
+      if (m !== mode) return;
+      pool = qs;
       $('startBtn').disabled = pool.length === 0;
-      $('startBtn').textContent = pool.length ? '게임 시작' : '문제가 없어요';
-      $('poolNote').textContent = '현재 매장 ' + fmtN(pool.length) + '곳 · 테마 ' + fmtN(pool.reduce((a, q) => a + q.themes.length, 0)) + '개' + (pool.length < 15 ? ' · 문제가 라운드 수보다 적으면 있는 만큼만 출제돼요' : '');
-    })
-    .catch(() => { $('startBtn').textContent = '문제를 불러오지 못했어요'; });
+      $('startBtn').textContent = pool.length ? MODE_NAME[m] + ' 모드 시작' : '문제가 없어요';
+      $('poolNote').textContent = MODE_NAME[m] + ' 모드 · 매장 ' + fmtN(pool.length) + '곳 · 테마 ' + fmtN(pool.reduce((a, q) => a + q.themes.length, 0)) + '개';
+    }).catch(() => { delete pools[m]; $('startBtn').textContent = '문제를 불러오지 못했어요'; });
+  }
+  const setMode = (m) => {
+    mode = m;
+    for (const b of modeSeg.querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.mode === m));
+    try { localStorage.setItem('mode', m); } catch (e) {}
+    loadPool();
+  };
+  modeSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
+  let savedMode = 'normal'; try { savedMode = localStorage.getItem('mode') === 'hard' ? 'hard' : 'normal'; } catch (e) {}
+  setMode(savedMode);
 
   $('startForm').addEventListener('submit', (e) => { e.preventDefault(); startGame(); });
   $('againBtn').addEventListener('click', () => startGame());
+  $('rankForm').addEventListener('submit', submitRank);
   $('homeBtn').addEventListener('click', () => show('sStart'));
 
   async function startGame() {
@@ -104,7 +123,7 @@
         picked.push(r);
       }
     }
-    $('startBtn').disabled = false; $('startBtn').textContent = '게임 시작';
+    $('startBtn').disabled = false; $('startBtn').textContent = MODE_NAME[mode] + ' 모드 시작';
     if (!picked.length) { $('poolNote').textContent = '포스터를 불러올 수 있는 문제가 없어요. 잠시 뒤 다시 시도해 주세요.'; return; }
     game = { qs: picked, i: 0, total: 0, log: [] };
     show('sGame');
@@ -268,7 +287,8 @@
   // ---- 최종 결과 ----
   function finish() {
     $('fTotal').textContent = fmtN(game.total);
-    $('fNick').textContent = (nick ? nick + ' · ' : '') + game.qs.length + '라운드';
+    game.mode = mode;
+    $('fNick').textContent = (nick ? nick + ' · ' : '') + MODE_NAME[mode] + ' 모드 · ' + game.qs.length + '라운드';
     const rows = $('fRows'); rows.textContent = '';
     game.log.forEach((r, i) => {
       const tr = document.createElement('tr');
@@ -279,5 +299,59 @@
       rows.appendChild(tr);
     });
     show('sFinal');
+    setupRank();
+  }
+
+  // ---- 랭킹 (Firebase Firestore, 난이도·라운드 수별로 따로) ----
+  const RANK_ON = typeof FIREBASE !== 'undefined' && FIREBASE && FIREBASE.projectId && !/YOUR_/.test(FIREBASE.projectId);
+  const fsBase = () => 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents';
+  const rankCol = (g) => 'rank_' + g.mode + '_' + g.qs.length;
+  let rankSent = false;
+  function setupRank() {
+    rankSent = false;
+    $('rankTitle').textContent = '랭킹 · ' + MODE_NAME[game.mode] + ' ' + game.qs.length + '라운드';
+    $('rankNick').value = nick;
+    $('rankMsg').textContent = '';
+    if (!RANK_ON) { $('rankForm').hidden = true; $('rankMsg').textContent = '랭킹 서버가 아직 연결되지 않았어요.'; $('rankList').textContent = ''; return; }
+    $('rankForm').hidden = false; $('rankBtn').disabled = false;
+    loadRank();
+  }
+  async function loadRank(myId) {
+    const list = $('rankList'); list.textContent = '';
+    try {
+      const r = await fetch(fsBase() + ':runQuery?key=' + FIREBASE.apiKey, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: rankCol(game) }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 20 } })
+      });
+      const rows = (await r.json()).filter((x) => x.document).map((x) => ({
+        id: x.document.name.split('/').pop(), nick: x.document.fields.nick.stringValue, score: +x.document.fields.score.integerValue
+      }));
+      if (!rows.length) { $('rankMsg').textContent = '아직 등록된 기록이 없어요. 첫 번째로 등록해 보세요!'; return; }
+      rows.forEach((row, i) => {
+        const li = document.createElement('li'); if (row.id === myId) li.className = 'me';
+        const a = document.createElement('span'); a.className = 'rk'; a.textContent = i + 1;
+        const b = document.createElement('span'); b.className = 'nm'; b.textContent = row.nick;
+        const c = document.createElement('span'); c.className = 'sc'; c.textContent = fmtN(row.score);
+        li.append(a, b, c); list.appendChild(li);
+      });
+    } catch (e) { $('rankMsg').textContent = '랭킹을 불러오지 못했어요.'; }
+  }
+  async function submitRank(e) {
+    if (e) e.preventDefault();
+    if (!RANK_ON || rankSent || !game) return;
+    const name = $('rankNick').value.trim().slice(0, 12);
+    if (!name) { $('rankMsg').textContent = '닉네임을 입력해 주세요.'; $('rankNick').focus(); return; }
+    $('rankBtn').disabled = true;
+    try {
+      const r = await fetch(fsBase() + '/' + rankCol(game) + '?key=' + FIREBASE.apiKey, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { nick: { stringValue: name }, score: { integerValue: String(game.total) }, rounds: { integerValue: String(game.qs.length) }, ts: { timestampValue: new Date().toISOString() } } })
+      });
+      if (!r.ok) throw new Error(r.status);
+      const doc = await r.json();
+      rankSent = true; nick = name; try { localStorage.setItem('nick', name); } catch (er) {}
+      $('rankMsg').textContent = '등록했어요!'; $('rankForm').hidden = true;
+      loadRank(doc.name.split('/').pop());
+    } catch (er) { $('rankBtn').disabled = false; $('rankMsg').textContent = '등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
   }
 }
