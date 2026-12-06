@@ -92,7 +92,8 @@
   $('homeBtn').addEventListener('click', () => show('sStart'));
 
   async function startGame() {
-    nick = $('nick').value.trim();
+    nick = $('nick').value.trim().slice(0, 12);
+    if (!nick) { $('poolNote').textContent = '닉네임을 먼저 적어 주세요. 랭킹에 자동 등록돼요.'; $('nick').focus(); return; }
     try { localStorage.setItem('nick', nick); } catch (e) {}
     $('startBtn').disabled = true; $('startBtn').textContent = '포스터 확인 중…';
     // 포스터가 뜨는 문제만 골라 라운드 수만큼 준비
@@ -308,7 +309,9 @@
     $('rankMsg').textContent = '';
     if (RANK_ON && game.qs.length !== 10) { $('rankForm').hidden = true; $('rankMsg').textContent = '이번 판은 10라운드를 다 채우지 못해 랭킹에 등록할 수 없어요.'; loadRank(); return; }
     if (!RANK_ON) { $('rankForm').hidden = true; $('rankMsg').textContent = '랭킹 서버가 아직 연결되지 않았어요.'; $('rankList').textContent = ''; return; }
-    $('rankForm').hidden = false; $('rankBtn').disabled = false;
+    $('rankBtn').disabled = false;
+    if (nick) { $('rankForm').hidden = true; $('rankMsg').textContent = '랭킹에 등록하는 중…'; submitRank(); return; }
+    $('rankForm').hidden = false;
     loadRank();
   }
   async function loadRank(myId) {
@@ -345,8 +348,8 @@
       if (!r.ok) throw new Error(r.status);
       const doc = await r.json();
       rankSent = true; nick = name; try { localStorage.setItem('nick', name); } catch (er) {}
-      $('rankMsg').textContent = '등록했어요!'; $('rankForm').hidden = true;
+      $('rankMsg').textContent = '“' + name + '” 이름으로 랭킹에 등록했어요!'; $('rankForm').hidden = true;
       loadRank(doc.name.split('/').pop());
-    } catch (er) { $('rankBtn').disabled = false; $('rankMsg').textContent = '등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+    } catch (er) { $('rankBtn').disabled = false; $('rankForm').hidden = false; $('rankMsg').textContent = '자동 등록에 실패했어요. 아래 버튼으로 다시 시도해 주세요.'; loadRank(); }
   }
 }

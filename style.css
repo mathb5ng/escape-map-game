@@ -136,3 +136,4 @@ b{font-weight:900}
 .ranklist li:nth-child(1) .rk{color:#F2C14E}.ranklist li:nth-child(2) .rk{color:#C9D1DA}.ranklist li:nth-child(3) .rk{color:#D79A6B}
 .ranklist .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ranklist .sc{font-weight:900}
+@media (min-width:900px){.final-in .panel.rank{order:2}}
